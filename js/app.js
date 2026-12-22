@@ -1140,7 +1140,7 @@ function renderConnect() {
           <li>Ga in intervals.icu naar <b>Settings → Connections → Garmin Connect</b> en koppel je Garmin-account.</li>
           <li>Zet daar <b>"Upload planned workouts"</b> (geplande workouts uploaden) aan. Zo komen de trainingen op je horloge.</li>
           <li>Scroll in <b>Settings</b> helemaal naar beneden naar <b>Developer Settings</b>. Kopieer je <b>Athlete ID</b> en maak een <b>API key</b> aan.</li>
-          <li>Vul ze hiernaast in en klik op <b>Verbinding testen</b>.</li>
+          <li>Vul ze hiernaast in en klik op <b>Opslaan &amp; testen</b>.</li>
           <li>Klik daarna op <b>Drempeltempo instellen</b>. Zonder drempeltempo komen tempodoelen niet goed op je horloge.</li>
         </ol></div>
       <div class="card"><h2>Gegevens</h2>
