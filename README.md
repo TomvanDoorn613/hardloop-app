@@ -36,6 +36,10 @@ Werkt op laptop en telefoon (installeerbaar als app), en stuurt trainingen naar 
 
 Krijg je een verbindingsfout (CORS)? Zet dan de gratis proxy in `worker/proxy.js` op Cloudflare Workers en vul de URL in onder *Geavanceerd*.
 
+## Delen met anderen
+Stuur nieuwe gebruikers de link naar `welkom.html`: https://tomvandoorn613.github.io/hardloop-app/welkom.html.
+Die pagina legt uit hoe je de app installeert, een schema maakt en je Garmin koppelt.
+
 ## Techniek
 - Statische site, geen build-stap: HTML + CSS + JavaScript-modules. Hosting via GitHub Pages.
 - Gegevens staan in `localStorage` van je browser. De API key gaat alleen naar intervals.icu (of je eigen proxy).

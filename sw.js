@@ -1,6 +1,6 @@
 // Service worker: app werkt offline. Netwerk eerst, cache als terugval.
-const CACHE = 'loopschema-v4';
-const ASSETS = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/plan.js', 'js/vdot.js', 'js/dates.js', 'js/workouts.js',
+const CACHE = 'loopschema-v5';
+const ASSETS = ['./', 'index.html', 'welkom.html', 'css/style.css', 'js/app.js', 'js/plan.js', 'js/vdot.js', 'js/dates.js', 'js/workouts.js',
   'js/intervals.js', 'js/store.js', 'js/adapt.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
