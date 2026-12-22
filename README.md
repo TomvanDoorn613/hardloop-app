@@ -14,6 +14,7 @@ Werkt op laptop en telefoon (installeerbaar als app), en stuurt trainingen naar 
 - **Garmin**: met één klik gaan trainingen als gestructureerde workouts (met tempodoelen) naar intervals.icu → Garmin Connect → je horloge.
   Gelopen runs komen automatisch terug en worden aan de geplande training gekoppeld.
 - **Bijstellen**: pas de komende weken aan op wat je echt gelopen hebt.
+- **Automatisch meegroeien**: loop je steeds sneller dan het schema zonder dat het te zwaar is, dan gaan je tempo's vanzelf omhoog (uit te zetten bij Tempo's).
 - **Coach**: per training geef je aan hoe het voelde (makkelijk/goed/te zwaar + RPE). De app signaleert te snelle rustige lopen,
   gemiste trainingen, onverwachte pauzes en te veel kilometers, en stelt na een snelle wedstrijd of parkrun voor je tempo's aan te passen.
 - **Statistieken**: kilometers gepland vs. gelopen, VDOT-verloop, tempo van rustige lopen, intensiteitsverdeling (80/20), logboek.

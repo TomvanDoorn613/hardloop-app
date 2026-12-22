@@ -29,6 +29,53 @@ export function runVdot(run, maxHr) {
   return isFinite(v) ? { vdot: v, isRace } : null;
 }
 
+/** Tempo (s/km) als je elke stap precies aan de snelle kant van het voorgeschreven bereik loopt. */
+export function fastEdgePace(wo) {
+  let km = 0, sec = 0;
+  for (const s of flat(wo.steps)) {
+    if (!s.pace) return null;
+    if (s.dist) { km += s.dist / 1000; sec += s.dist / 1000 * s.pace.fast; } else { sec += s.time; km += s.time / s.pace.fast; }
+  }
+  return km > 0 ? sec / km : null;
+}
+
+/** Rustige loop die ook echt rustig was volgens de hartslag (onder ongeveer 79% van je maximum). */
+const easyEffort = (r, maxHr) => !!(r.avgHr && maxHr && r.avgHr <= maxHr * 0.79);
+
+/**
+ * Loop je structureel sneller dan voorgeschreven, zonder dat het te zwaar is? Geeft dan de VDOT-verhoging terug.
+ * Kijkt naar de laatste 5 geplande trainingen: minstens 4 moeten sneller zijn, waaronder een zware training.
+ * Een te snelle rustige loop met hoge (of onbekende) hartslag telt niet: dat is te hard lopen, niet fitter zijn.
+ */
+export function autoPaceDelta(plan, st, settings, today) {
+  if (!plan) return null;
+  const race = plan.summary.raceDate;
+  if (race && daysBetween(today, race) <= 10) return null;
+  const last = [settings.autoPace?.since, ...settings.vdotAdjustments.map((a) => a.on || a.date)].filter(Boolean).sort().at(-1);
+  if (last && daysBetween(last, today) < 14) return null;
+  const maxHr = plan.summary.maxHr;
+  const eligible = collectRuns(plan, st).filter((r) => r.planned && r.planned.type !== 'race' && !r.planned.lighter && r.pace
+    && r.km >= r.planned.km * 0.8 && daysBetween(r.date, today) <= 28 && (!last || r.date > last));
+  const runs = eligible.slice(-5);
+  if (runs.length < 4) return null;
+  // in een herstelweek zit soms geen zware training: neem dan de laatste zware erbij
+  if (!runs.some((r) => HARD.has(r.planned.type))) runs.unshift(...eligible.filter((r) => HARD.has(r.planned.type)).slice(-1));
+  const fast = runs.map((r) => {
+    const edge = fastEdgePace(r.planned);
+    const hard = HARD.has(r.planned.type);
+    const fb = r.feedback || {};
+    const tooHeavy = fb.feel === 'zwaar' || (fb.rpe || 0) >= 9;
+    const effortOk = !tooHeavy && (hard ? !(r.avgHr && r.avgHr > maxHr * 0.92) : easyEffort(r, maxHr));
+    return { hard, dev: edge ? 1 - r.pace / edge : 0, effortOk };
+  }).filter((x) => x.effortOk && x.dev >= 0.01);
+  if (fast.length < Math.max(4, runs.length - 1) || !fast.some((x) => x.hard)) return null;
+  const devs = fast.map((x) => x.dev).sort((a, b) => a - b);
+  const dev = devs[Math.floor((devs.length - 1) / 2)];
+  const vdot = plan.weeks.find((w) => today >= w.start && today <= w.end)?.vdot || plan.summary.vdot;
+  const delta = Math.round(Math.min(1.5, Math.max(0.5, dev * vdot * 0.9)) * 10) / 10;
+  return { delta, count: fast.length, of: runs.length };
+}
+
 export function analyze(plan, st, settings, today) {
   if (!plan) return [];
   const out = [];
@@ -63,19 +110,28 @@ export function analyze(plan, st, settings, today) {
     }
   }
 
+  // 1b. Structureel sneller dan het schema
+  const autoAdj = settings.vdotAdjustments.find((a) => a.auto && daysBetween(a.on, today) >= 0 && daysBetween(a.on, today) <= 7);
+  if (autoAdj) {
+    push({ id: `auto-${autoAdj.on}`, level: 'good', title: 'Je tempo\'s zijn automatisch sneller gezet 🚀', text: `${autoAdj.why} Je conditiescore (VDOT) ging daarom ${String(autoAdj.delta).replace('.', ',')} omhoog en alle komende tempo's zijn aangepast.`, action: { type: 'undoAuto', label: 'Ongedaan maken' } });
+  } else if (settings.autoPace?.enabled === false) {
+    const a = autoPaceDelta(plan, st, settings, today);
+    if (a) push({ id: `steady-fast-${today}`, level: 'good', title: 'Je loopt steeds sneller dan je schema', text: `${a.count} van je laatste ${a.of} trainingen waren sneller dan voorgeschreven, zonder dat het te zwaar was.`, action: { type: 'vdot', delta: a.delta, label: `Tempo's aanpassen (+${String(a.delta).replace('.', ',')})` } });
+  }
+
   // 2. Gevoel bij de laatste kwaliteitstrainingen
   const qual = runs.filter((r) => r.planned && HARD.has(r.planned.type) && r.planned.type !== 'race' && r.feedback).slice(-3);
   const tooHard = qual.filter((r) => r.feedback.feel === 'zwaar' || (r.feedback.rpe || 0) >= 9).length;
   const tooEasy = qual.filter((r) => r.feedback.feel === 'makkelijk' || ((r.feedback.rpe || 10) <= 5)).length;
   if (qual.length >= 2 && tooHard >= 2) {
     push({ id: `feel-hard-${qual.at(-1).date}`, level: 'warn', title: 'Zware trainingen voelen te zwaar', text: `${tooHard} van je laatste ${qual.length} zware trainingen voelden (te) zwaar. Je tempo's iets rustiger zetten voorkomt overbelasting.`, action: { type: 'vdot', delta: -1, label: "Tempo's iets rustiger (−1)" } });
-  } else if (qual.length >= 2 && tooEasy >= 2) {
+  } else if (qual.length >= 2 && tooEasy >= 2 && !autoAdj) {
     push({ id: `feel-easy-${qual.at(-1).date}`, level: 'good', title: 'Zware trainingen gaan makkelijk', text: `${tooEasy} van je laatste ${qual.length} kwaliteitstrainingen voelden makkelijk. Je bent er klaar voor om iets sneller te trainen.`, action: { type: 'vdot', delta: 0.7, label: "Tempo's iets sneller (+0,7)" } });
   }
 
   // 3. Rustige runs te snel
   const easyRuns = runs.filter((r) => r.planned && EASY_TYPES.has(r.planned.type) && r.pace && daysBetween(r.date, today) <= 21);
-  const tooFast = easyRuns.filter((r) => r.pace < P.easy.fast - 8);
+  const tooFast = easyRuns.filter((r) => r.pace < P.easy.fast - 8 && !easyEffort(r, maxHr));
   if (easyRuns.length >= 3 && tooFast.length / easyRuns.length >= 0.5) {
     push({ id: `easy-fast-${tooFast.at(-1).date}`, level: 'warn', title: 'Rustige lopen gaan te snel', text: `${tooFast.length} van je ${easyRuns.length} rustige lopen waren sneller dan ${formatPace(P.easy.fast)} /km. Rustig lopen bouwt je basis op; te snel maakt je vooral moe voor de zware trainingen. Probeer ${formatPace(P.easy.slow)}–${formatPace(P.easy.fast)} /km.` });
   }

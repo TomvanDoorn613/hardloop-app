@@ -3,7 +3,7 @@ import { formatPace, formatTime, parseTime, ZONE_INFO, predictRaceTime, training
 import { todayStr, addDays, prettyDate, DAY_NAMES, DAY_SHORT, daysBetween, weekday, mondayOf, isoWeekNumber } from './dates.js';
 import { loadState, saveState, exportState, hashString, emptyState } from './store.js';
 import { IntervalsClient, pushWorkouts, cleanupOrphans, fetchCompleted, toIntervalsText, toEvent, eventName, explainError, saveSettingsNote, loadSettingsNote, toICS } from './intervals.js';
-import { analyze, stats, runVdot } from './adapt.js';
+import { analyze, autoPaceDelta, stats, runVdot } from './adapt.js';
 import { extraToText } from './extras.js';
 import { flattenSteps } from './workouts.js';
 
@@ -47,6 +47,33 @@ function scheduleSettingsSync() {
   }, 4000);
 }
 function client() { return new IntervalsClient(state.intervals); }
+/** Voer een tempowijziging door en werk trainingen die al op je Garmin stonden meteen bij. */
+async function changePaces(change) {
+  const today = todayStr();
+  const onWatch = allWorkouts(state.plan).filter((w) => w.date >= today && !state.completed[w.id] && syncedState(w) === 'synced').map((w) => w.id);
+  change();
+  regenerate(); persist();
+  const outdated = onWatch.map(findWorkout).filter((w) => w && !w.removed && syncedState(w) === 'changed');
+  if (outdated.length && client().configured) await doPush(outdated);
+}
+async function autoAdjustPaces() {
+  if (!state.settings.autoPace?.enabled) return;
+  const today = todayStr();
+  const a = autoPaceDelta(state.plan, state, state.settings, today);
+  if (!a) return;
+  await changePaces(() => state.settings.vdotAdjustments.push({
+    date: mondayOf(today), on: today, delta: a.delta, auto: true, reason: 'Automatisch: steeds sneller dan het schema',
+    why: `${a.count} van je laatste ${a.of} trainingen waren sneller dan voorgeschreven, zonder dat het te zwaar was.`,
+  }));
+}
+async function undoAdjustment(i) {
+  await changePaces(() => {
+    const [a] = state.settings.vdotAdjustments.splice(i, 1);
+    // niet meteen opnieuw automatisch verhogen op basis van dezelfde runs
+    if (a?.auto) state.settings.autoPace = { ...state.settings.autoPace, since: todayStr() };
+  });
+  render();
+}
 function garminOpts() { return { easyTarget: state.settings?.garmin?.easyTarget || 'pace' }; }
 function workoutHash(wo) { return hashString(JSON.stringify(toEvent(wo, garminOpts()))); }
 function allExtras() { return state.plan ? state.plan.weeks.flatMap((w) => w.extras || []) : []; }
@@ -399,10 +426,12 @@ function bindInsights() {
     const x = list.find((i) => i.id === b.dataset.act);
     if (!x) return;
     if (x.action.type === 'vdot') {
-      state.settings.vdotAdjustments.push({ date: mondayOf(today), delta: x.action.delta, reason: x.title });
+      state.settings.vdotAdjustments.push({ date: mondayOf(today), on: today, delta: x.action.delta, reason: x.title });
       state.dismissed[x.id] = true;
       regenerate(); persist(); render();
       toast(`Tempo's aangepast. Stuur je komende trainingen opnieuw naar Garmin om ze bij te werken.`, 5000);
+    } else if (x.action.type === 'undoAuto') {
+      undoAdjustment(state.settings.vdotAdjustments.findLastIndex((a) => a.auto));
     } else if (x.action.type === 'adjust') {
       state.dismissed[x.id] = true; persist();
       location.hash = '#schema'; setTimeout(openAdjustDialog, 60);
@@ -689,6 +718,7 @@ async function doFetch(silent = false) {
     state.lastSync = new Date().toISOString();
     persist();
     if (!silent) toast(`✓ ${Object.keys(res.matched).length} voltooide training(en) gekoppeld${res.unplanned.length ? `, ${res.unplanned.length} losse run(s)` : ''}.`);
+    await autoAdjustPaces();
   } catch (e) {
     if (!silent) toast(explainError(e), 8000);
   }
@@ -776,7 +806,7 @@ function renderStats() {
     ${state.settings.vdotAdjustments.length ? `<div class="card"><h2>Tempo-aanpassingen</h2><table><tbody>${state.settings.vdotAdjustments.map((a, i) => `<tr><td>${prettyDate(a.date)}</td><td>${esc(a.reason || 'Handmatig')}</td><td class="num">${a.delta > 0 ? '+' : ''}${a.delta}</td><td class="num"><button class="ghost small" data-undo="${i}">Ongedaan maken</button></td></tr>`).join('')}</tbody></table></div>` : ''}`;
   bindWorkoutClicks();
   $app.querySelectorAll('[data-undo]').forEach((b) => b.addEventListener('click', () => {
-    state.settings.vdotAdjustments.splice(Number(b.dataset.undo), 1); regenerate(); persist(); render();
+    undoAdjustment(Number(b.dataset.undo));
   }));
 }
 
@@ -825,8 +855,12 @@ function renderTempos() {
     ['Wedstrijdtempo', 'race', 'Leert je lichaam en hoofd het doeltempo kennen. Belangrijk in de laatste weken voor de wedstrijd.'],
     ['Herstelloop', 'recovery', 'Heel rustig, om de doorbloeding op gang te houden na zware dagen.'],
   ].map(([n, z, d]) => `<tr><td><span class="dot" style="background:${zoneColor(z)}"></span> <b>${n}</b><br><span class="small muted">${d}</span></td></tr>`).join('')}</tbody></table></div>
+    ${state.settings ? `<div class="card"><h2>Automatisch meegroeien</h2>
+      <label style="display:flex;gap:.5rem;align-items:center;color:var(--text);font-weight:500"><input type="checkbox" id="autoPace" ${state.settings.autoPace.enabled ? 'checked' : ''}> Tempo's automatisch sneller zetten als ik steeds sneller loop dan het schema</label>
+      <p class="small muted">De app kijkt naar je laatste 5 trainingen. Zijn er minstens 4 sneller dan voorgeschreven, waaronder een zware training, en was het volgens je hartslag en gevoel niet te zwaar? Dan gaan je tempo's iets omhoog, hooguit eens per 2 weken. Trainingen die al op je Garmin staan worden meteen bijgewerkt. Een te snelle rustige loop met hoge hartslag telt niet mee.</p></div>` : ''}
     ${client().configured ? `<div class="card"><h2>Drempeltempo in intervals.icu</h2><p>Zonder drempeltempo in intervals.icu komen de tempodoelen niet goed op je Garmin. Stel het hier met één klik in (${formatPace((P.threshold.fast + P.threshold.slow) / 2)} /km).</p><button id="setThr" class="primary">Drempeltempo instellen</button></div>` : ''}`;
   $app.querySelectorAll('input[name="pc"]').forEach((r) => r.addEventListener('change', () => { state.view = { ...(state.view || {}), pacing: r.value }; persist(); render(); }));
+  document.getElementById('autoPace')?.addEventListener('change', (e) => { state.settings.autoPace = { ...state.settings.autoPace, enabled: e.target.checked }; persist(); });
   document.getElementById('setThr')?.addEventListener('click', async (e) => {
     e.target.disabled = true;
     try { await client().setRunThresholdPace((P.threshold.fast + P.threshold.slow) / 2); toast('✓ Drempeltempo ingesteld in intervals.icu'); }

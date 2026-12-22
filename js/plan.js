@@ -35,6 +35,7 @@ export function defaultSettings() {
     extras: { strengthPerWeek: 1, mobility: true },
     extraRaces: [],
     vdotAdjustments: [],
+    autoPace: { enabled: true, since: null },
     garmin: { easyTarget: 'pace', pushExtras: false },
     prefs: { ambition: 'normaal', maxWeeklyKm: null, maxLongKm: null, quality: 'auto', recoveryEvery: 'auto' },
   };
@@ -44,7 +45,7 @@ export function defaultSettings() {
 export function normalizeSettings(s) {
   const d = defaultSettings();
   const out = { ...d, ...s };
-  for (const k of ['profile', 'fitness', 'goal', 'schedule', 'extras', 'garmin', 'prefs']) out[k] = { ...d[k], ...(s?.[k] || {}) };
+  for (const k of ['profile', 'fitness', 'goal', 'schedule', 'extras', 'garmin', 'autoPace', 'prefs']) out[k] = { ...d[k], ...(s?.[k] || {}) };
   out.absences = Array.isArray(s?.absences) ? s.absences : [];
   out.extraRaces = Array.isArray(s?.extraRaces) ? s.extraRaces : [];
   out.vdotAdjustments = Array.isArray(s?.vdotAdjustments) ? s.vdotAdjustments : [];
