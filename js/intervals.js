@@ -3,7 +3,7 @@
 // Voltooide activiteiten (van Garmin, via intervals.icu) worden teruggehaald.
 
 import { formatPace } from './vdot.js';
-import { addDays, todayStr } from './dates.js';
+import { addDays, todayStr, parseDate, weekday, DAY_SHORT } from './dates.js';
 import { workoutTotals } from './workouts.js';
 import { extraToText } from './extras.js';
 
@@ -68,10 +68,17 @@ export function eventDescription(wo, opts = {}) {
   return parts.join('\n');
 }
 
+/** Naam zoals hij op het horloge staat: schemaweek, dag en datum vooraan, want horloges kappen lange namen af. */
+export function eventName(wo) {
+  const d = parseDate(wo.date);
+  const week = wo.weekNr ? `W${wo.weekNr} ` : '';
+  return `${week}${DAY_SHORT[weekday(wo.date)]} ${d.getUTCDate()}-${d.getUTCMonth() + 1} ${wo.title.replace(/^🏁\s*/, '')}`;
+}
+
 export function toEvent(wo, opts = {}) {
   if (wo.exercises) {
     return {
-      category: 'WORKOUT', type: 'WeightTraining', name: wo.title, start_date_local: `${wo.date}T00:00:00`,
+      category: 'WORKOUT', type: 'WeightTraining', name: eventName(wo), start_date_local: `${wo.date}T00:00:00`,
       description: extraToText(wo), moving_time: (wo.minutes || 30) * 60, external_id: EXTERNAL_PREFIX + wo.id,
     };
   }
@@ -79,7 +86,7 @@ export function toEvent(wo, opts = {}) {
   return {
     category: 'WORKOUT',
     type: 'Run',
-    name: wo.title.replace(/^🏁\s*/, ''),
+    name: eventName(wo),
     start_date_local: `${wo.date}T00:00:00`,
     description: eventDescription(wo, opts),
     moving_time: t.minutes * 60,

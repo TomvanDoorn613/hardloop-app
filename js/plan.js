@@ -560,6 +560,7 @@ function applyOverrides(weeks, overrides, ctxBase = {}) {
   for (const w of weeks) w.workouts = [];
   for (const wo of all) {
     const wk = weeks.find((w) => wo.date >= w.start && wo.date <= w.end) || weeks[wo.weekIndex];
+    wo.weekNr = wk.index + 1;
     wk.workouts.push(wo);
   }
   for (const w of weeks) {

@@ -2,7 +2,7 @@ import { generatePlan, defaultSettings, normalizeSettings, GOALS, PHASES, allWor
 import { formatPace, formatTime, parseTime, ZONE_INFO, predictRaceTime, trainingPaces } from './vdot.js';
 import { todayStr, addDays, prettyDate, DAY_NAMES, DAY_SHORT, daysBetween, weekday, mondayOf, isoWeekNumber } from './dates.js';
 import { loadState, saveState, exportState, hashString, emptyState } from './store.js';
-import { IntervalsClient, pushWorkouts, cleanupOrphans, fetchCompleted, toIntervalsText, toEvent, explainError, saveSettingsNote, loadSettingsNote, toICS } from './intervals.js';
+import { IntervalsClient, pushWorkouts, cleanupOrphans, fetchCompleted, toIntervalsText, toEvent, eventName, explainError, saveSettingsNote, loadSettingsNote, toICS } from './intervals.js';
 import { analyze, stats, runVdot } from './adapt.js';
 import { extraToText } from './extras.js';
 import { flattenSteps } from './workouts.js';
@@ -1224,7 +1224,7 @@ function renderConnect() {
           if (!ev.external_id?.startsWith('hla-d')) continue;
           const id = ev.external_id.slice(4);
           const wo = all.find((w) => w.id === id);
-          if (wo) { state.eventMap[id] = ev.id; state.pushedHash[id] = workoutHash(wo); }
+          if (wo) { state.eventMap[id] = ev.id; state.pushedHash[id] = ev.name === eventName(wo) ? workoutHash(wo) : 'verouderd'; }
         }
         persist(); await doFetch(true);
         toast('✓ Schema opgehaald'); location.hash = '#vandaag';

@@ -1,5 +1,5 @@
 // Service worker: app werkt offline. Netwerk eerst, cache als terugval.
-const CACHE = 'loopschema-v2';
+const CACHE = 'loopschema-v3';
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/plan.js', 'js/vdot.js', 'js/dates.js', 'js/workouts.js',
   'js/intervals.js', 'js/store.js', 'js/adapt.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
