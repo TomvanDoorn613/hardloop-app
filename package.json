@@ -1,0 +1,11 @@
+{
+  "name": "hardloop-app",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Persoonlijke hardloopschema-webapp met Garmin-koppeling via intervals.icu",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/plan.test.mjs && node tests/fuzz.test.mjs && node tests/adapt.test.mjs && node tests/intervals.test.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}

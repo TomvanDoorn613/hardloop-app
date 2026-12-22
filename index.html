@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn Loopschema</title>
+  <meta name="description" content="Persoonlijke hardloopschema's met Garmin-koppeling via intervals.icu">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Loopschema">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="28" height="28">
+      <span>Mijn Loopschema</span>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Hoofdmenu">
+      <a href="#vandaag" data-view="vandaag"><span class="ico">🏠</span><span>Vandaag</span></a>
+      <a href="#schema" data-view="schema"><span class="ico">📅</span><span>Schema</span></a>
+      <a href="#stats" data-view="stats"><span class="ico">📈</span><span>Stats</span></a>
+      <a href="#tempos" data-view="tempos"><span class="ico">⏱️</span><span>Tempo's</span></a>
+      <a href="#profiel" data-view="profiel"><span class="ico">🎯</span><span>Doel</span></a>
+      <a href="#koppeling" data-view="koppeling"><span class="ico">⌚</span><span>Garmin</span></a>
+    </nav>
+    <div class="sync-status" id="syncStatus"></div>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close aria-label="Sluiten">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Deze app heeft JavaScript nodig.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
