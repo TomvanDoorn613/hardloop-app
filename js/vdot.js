@@ -75,16 +75,16 @@ export function trainingPaces(vdot) {
 }
 
 export const ZONE_INFO = {
-  recovery: { label: 'Herstel', color: '#94a3b8', desc: 'Heel rustig, puur om de benen los te maken.' },
-  easy: { label: 'Rustig (E)', color: '#22c55e', desc: 'Comfortabel, je kunt makkelijk praten. Basis van je conditie.' },
-  long: { label: 'Duurloop (L)', color: '#16a34a', desc: 'Rustig tempo voor de lange duurloop.' },
-  marathon: { label: 'Marathontempo (M)', color: '#0ea5e9', desc: 'Je voorspelde marathontempo.' },
-  halfMarathon: { label: 'Halve-marathontempo', color: '#06b6d4', desc: 'Je voorspelde tempo op de halve marathon.' },
-  threshold: { label: 'Drempel (T)', color: '#f59e0b', desc: '"Comfortabel zwaar", ongeveer een uur vol te houden.' },
-  tenK: { label: '10 km-tempo', color: '#f97316', desc: 'Je voorspelde 10 km-wedstrijdtempo.' },
-  fiveK: { label: '5 km-tempo', color: '#ef4444', desc: 'Je voorspelde 5 km-wedstrijdtempo.' },
-  interval: { label: 'Interval (I)', color: '#dc2626', desc: 'Zwaar, 3 tot 5 minuten per blok. Traint je VO2max.' },
-  repetition: { label: 'Snelheid (R)', color: '#9333ea', desc: 'Kort en snel met volledig herstel. Loopeconomie.' },
+  recovery: { label: 'Herstel', color: 'var(--z-recovery)', desc: 'Heel rustig, puur om de benen los te maken.' },
+  easy: { label: 'Rustig (E)', color: 'var(--z-easy)', desc: 'Comfortabel, je kunt makkelijk praten. Basis van je conditie.' },
+  long: { label: 'Duurloop (L)', color: 'var(--z-long)', desc: 'Rustig tempo voor de lange duurloop.' },
+  marathon: { label: 'Marathontempo (M)', color: 'var(--z-marathon)', desc: 'Je voorspelde marathontempo.' },
+  halfMarathon: { label: 'Halve-marathontempo', color: 'var(--z-halfMarathon)', desc: 'Je voorspelde tempo op de halve marathon.' },
+  threshold: { label: 'Drempel (T)', color: 'var(--z-threshold)', desc: '"Comfortabel zwaar", ongeveer een uur vol te houden.' },
+  tenK: { label: '10 km-tempo', color: 'var(--z-tenK)', desc: 'Je voorspelde 10 km-wedstrijdtempo.' },
+  fiveK: { label: '5 km-tempo', color: 'var(--z-fiveK)', desc: 'Je voorspelde 5 km-wedstrijdtempo.' },
+  interval: { label: 'Interval (I)', color: 'var(--z-interval)', desc: 'Zwaar, 3 tot 5 minuten per blok. Traint je VO2max.' },
+  repetition: { label: 'Snelheid (R)', color: 'var(--z-repetition)', desc: 'Kort en snel met volledig herstel. Loopeconomie.' },
 };
 
 /** Conditieverlies na een onderbreking (fractie van VDOT die overblijft). */

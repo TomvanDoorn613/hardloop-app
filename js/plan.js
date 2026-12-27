@@ -16,10 +16,10 @@ export const GOALS = {
 };
 
 export const PHASES = {
-  base: { label: 'Basis', color: '#22c55e', desc: 'Rustig volume opbouwen, korte versnellingen en speels snelheidswerk.' },
-  build: { label: 'Opbouw', color: '#f59e0b', desc: 'Drempel- en intervaltrainingen worden belangrijker, het volume groeit.' },
-  specific: { label: 'Specifiek', color: '#ef4444', desc: 'Trainen op wedstrijdtempo en de langste duurlopen.' },
-  taper: { label: 'Taper', color: '#8b5cf6', desc: 'Minder volume, intensiteit behouden: fris aan de start.' },
+  base: { label: 'Basis', desc: 'Rustig volume opbouwen, korte versnellingen en speels snelheidswerk.' },
+  build: { label: 'Opbouw', desc: 'Drempel- en intervaltrainingen worden belangrijker, het volume groeit.' },
+  specific: { label: 'Specifiek', desc: 'Trainen op wedstrijdtempo en de langste duurlopen.' },
+  taper: { label: 'Taper', desc: 'Minder volume, intensiteit behouden: fris aan de start.' },
 };
 
 export function defaultSettings() {

@@ -52,3 +52,7 @@ en open http://localhost:8080.
 
 ## Disclaimer
 Dit is geen medisch advies. Bouw rustig op en stop bij pijn.
+
+## Ontwerp
+
+Kleur betekent inspanning: alleen trainingen hebben kleur (`--z-*` voor balkjes en stippen, `--f-*` voor vlakken met tekst, in `css/style.css`). Knoppen, lijnen en grafieken blijven neutraal. Lettertypen: Sofia Sans en Sofia Sans Extra Condensed (OFL, in `fonts/`).
