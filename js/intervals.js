@@ -166,6 +166,16 @@ export class IntervalsClient {
   getActivities(oldest, newest) {
     return this.request('GET', this.athletePath(`/activities?oldest=${oldest}&newest=${newest}`));
   }
+
+  /** Rondes van één activiteit: { icu_intervals: [{ distance, moving_time, average_heartrate, ... }] } */
+  getActivityIntervals(id) {
+    return this.request('GET', `/api/v1/activity/${encodeURIComponent(id)}/intervals`);
+  }
+
+  /** Meetpunten van één activiteit: [{ type: 'time'|'distance'|'heartrate', data: [...] }] */
+  getActivityStreams(id) {
+    return this.request('GET', `/api/v1/activity/${encodeURIComponent(id)}/streams.json?types=time,distance,heartrate`);
+  }
 }
 
 /** Duidelijke foutmelding in het Nederlands. */
