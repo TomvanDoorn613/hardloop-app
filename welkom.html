@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aan de slag met Mijn Loopschema</title>
+  <meta name="description" content="Een hardloopschema op maat, gratis op je telefoon. Zo zet je de app erop en koppel je je Garmin.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="nl_NL">
+  <meta property="og:title" content="Aan de slag met Mijn Loopschema">
+  <meta property="og:description" content="Een hardloopschema op maat, gratis op je telefoon. Zo zet je de app erop en koppel je je Garmin.">
+  <meta property="og:url" content="https://tomvandoorn613.github.io/hardloop-app/welkom.html">
+  <meta property="og:image" content="https://tomvandoorn613.github.io/hardloop-app/icons/icon-512.png">
+  <meta name="theme-color" content="#b34f05">
+  <!-- Zelfde manifest als de app: wie déze pagina op het beginscherm zet, krijgt de app. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Loopschema">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Vanaf het beginscherm geopend: door naar de app zelf.
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('./');
+  </script>
+  <style>
+    .welkom .hero .field-title { font-size: clamp(3.2rem, 14vw, 5.5rem); max-width: 11ch; }
+    .welkom .hero > p { max-width: 34rem; }
+    .welkom .profile { display: block; width: 100%; max-width: 34rem; height: 72px; fill: currentColor; }
+    .welkom .card { max-width: 40rem; margin-bottom: 3rem; }
+    .welkom .card > h2 { font-family: var(--display); font-weight: 800; font-size: 2.1rem; line-height: 1; margin-bottom: .7rem; }
+    .welkom ol { padding-left: 1.3rem; margin: .5rem 0 1rem; }
+    .welkom li { margin-bottom: .6rem; }
+    .welkom li::marker { color: var(--muted); font-weight: 700; }
+    .welkom details { border-top: 1px solid var(--border); }
+    .welkom details:last-of-type { border-bottom: 1px solid var(--border); }
+    .welkom summary { cursor: pointer; font-weight: 650; padding: .8rem 0; }
+    .welkom details > p, .welkom details > ol { margin-top: 0; }
+    .welkom #installBtn { margin: .3rem 0 1.2rem; }
+    @media (max-width: 760px) { main.welkom { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); } }
+  </style>
+</head>
+<body class="has-field" style="--field:var(--f-threshold);--on-field:#fff">
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="28" height="28">
+      <span>Mijn Loopschema</span>
+    </div>
+  </header>
+  <main class="welkom">
+    <div class="hero">
+      <h1 class="field-title">Een schema dat bij jou past</h1>
+      <!-- Zo tekent de app een training: inlopen, drie snelle blokken met pauze, uitlopen -->
+      <svg class="profile" viewBox="0 0 340 72" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46h68v26H0zM70 10h46v62H70zM118 54h22v18h-22zM142 10h46v62h-46zM190 54h22v18h-22zM214 10h46v62h-46zM262 46h78v26h-78z"/></svg>
+      <p>Je vult in hoe je nu loopt, waar je naartoe traint en op welke dagen je kunt. De app maakt daar je hardloopschema van. Hij is gratis en je hebt er geen account voor nodig.</p>
+    </div>
+
+    <section class="card">
+      <h2>1. Zet de app op je telefoon</h2>
+      <p>Doe dit eerst, en vul je gegevens pas in als je de app via het icoontje hebt geopend. Op een iPhone neemt de app namelijk niet over wat je in Safari hebt ingevuld.</p>
+      <button class="primary" id="installBtn" hidden>App installeren</button>
+      <details id="ios" open>
+        <summary>iPhone</summary>
+        <ol>
+          <li>Open deze pagina in <b>Safari</b>.</li>
+          <li>Tik op de deelknop (vierkantje met pijl omhoog). Zie je die niet, tik dan eerst op de drie puntjes naast de adresbalk en kies <b>Deel</b>.</li>
+          <li>Scrol omlaag en kies <b>Zet op beginscherm</b>. Zie je een schakelaar om hem als webapp te openen, laat die dan aan staan.</li>
+          <li>Tik op <b>Voeg toe</b> en open <b>Loopschema</b> op je beginscherm.</li>
+        </ol>
+      </details>
+      <details id="android" open>
+        <summary>Android</summary>
+        <ol>
+          <li>Open deze pagina in <b>Chrome</b>.</li>
+          <li>Tik rechtsboven op de drie puntjes en kies <b>Toevoegen aan startscherm</b> of <b>App installeren</b>.</li>
+          <li>Bevestig en open <b>Loopschema</b> op je startscherm.</li>
+        </ol>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>2. Maak je schema</h2>
+      <p>Vul in de app je gegevens, je niveau, je doel en je loopdagen in. Weet je al dat je een periode niet kunt lopen, zet die er dan ook bij. Tik daarna op <b>Schema maken</b>.</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Voelt rustig te langzaam?</h2>
+      <p>Je rustige runs horen langzaam te zijn, want daarvan herstel je. Maar als je wat minder snel loopt, kan dat tempo zo laag uitkomen dat het geen rennen meer is. Dat pas je aan met een schuifbalk.</p>
+      <ol>
+        <li>Open het tabblad <b>Tempo's</b> en zoek <b>Gat tussen rustig en snel</b>.</li>
+        <li>Schuif naar <b>Klein gat</b>. Onder de balk zie je meteen welke tempo's je krijgt.</li>
+        <li>Tik op <b>Toepassen op mijn schema</b>.</li>
+      </ol>
+      <p>Je zit goed als je tijdens een rustige run nog makkelijk kunt praten. Lukt dat niet, maak het gat dan weer groter.</p>
+      <p>Weet je al welk tempo voor jou rustig is? Kies dan onder <b>Doel</b> bij je niveau voor <b>Rustig tempo</b> en vul het daar in. Dat tempo blijft dan staan, en met een kleiner gat worden je snelle trainingen minder snel.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Koppel je Garmin</h2>
+      <p>Heb je geen Garmin, dan ben je al klaar en vink je je trainingen zelf af in de app.</p>
+      <p>Heb je er wel een, dan komen je trainingen op je horloge en je gelopen runs terug in de app, met feedback op hoe het ging. Dat loopt via intervals.icu, een gratis trainingssite. Je stelt het één keer in.</p>
+      <ol>
+        <li>Maak in je browser een eigen account op <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>.</li>
+        <li>Ga daar naar <b>Settings</b> en zoek het blok <b>Garmin</b>. Log in met je Garmin-account en zet het uploaden van geplande trainingen aan (<b>Upload planned workouts</b>). Laat ook het ophalen van activiteiten aan staan.</li>
+        <li>Scrol in <b>Settings</b> omlaag naar <b>Developer Settings</b>. Daar staat je <b>Athlete ID</b> en maak je een <b>API key</b>.</li>
+        <li>Open de app, ga naar het tabblad <b>Garmin</b>, plak ze allebei en tik op <b>Opslaan &amp; testen</b>. Er hoort dan "Verbonden als" met je eigen naam te staan.</li>
+        <li>Tik op <b>Drempeltempo instellen</b>. Anders staan er geen tempo's bij je trainingen op je horloge.</li>
+        <li>Tik op <b>Schema naar Garmin</b> en kies de komende 2 weken. Open daarna Garmin Connect, zodat je horloge synchroniseert.</li>
+      </ol>
+      <div class="alert"><b>Houd je API key voor jezelf.</b> Wie hem heeft, kan bij je trainingen. Gebruik ook niet de key van iemand anders, want dan komen jouw trainingen op zijn of haar horloge.</div>
+    </section>
+
+    <section class="card">
+      <h2>Goed om te weten</h2>
+      <details>
+        <summary>Ik zie nog niet mijn hele schema op mijn horloge</summary>
+        <p>Dat klopt. intervals.icu stuurt steeds ongeveer de komende 7 dagen door naar Garmin. De rest volgt vanzelf.</p>
+      </details>
+      <details>
+        <summary>Wie kan mijn gegevens zien?</summary>
+        <p>Je schema staat op je eigen telefoon, dus degene die je deze link stuurde ziet het niet. Koppel je intervals.icu, dan staan je trainingen en je instellingen ook in je eigen account daar.</p>
+      </details>
+      <details>
+        <summary>Wat als ik een nieuwe telefoon krijg?</summary>
+        <p>Verwijder je de app, dan is je schema op die telefoon weg. Maak daarom eerst een back-up via het tabblad <b>Garmin</b>, onder <b>Back-up</b>. Heb je intervals.icu gekoppeld, dan kun je je schema daar op je nieuwe telefoon weer ophalen.</p>
+      </details>
+      <details>
+        <summary>Ik heb een blessure of klachten</summary>
+        <p>Het schema is geen medisch advies. Overleg bij klachten met je huisarts of fysiotherapeut en stop als je pijn krijgt.</p>
+      </details>
+    </section>
+  </main>
+  <script>
+    // Alleen de uitleg voor deze telefoon openklappen; op een laptop blijven beide open.
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(ua)) document.getElementById('android').open = false;
+    else if (/Android/.test(ua)) document.getElementById('ios').open = false;
+
+    // Chrome op Android biedt installeren met één tik aan.
+    const btn = document.getElementById('installBtn');
+    let installPrompt = null;
+    addEventListener('beforeinstallprompt', (e) => {
+      if (!/Android/.test(ua)) return;
+      e.preventDefault(); installPrompt = e; btn.hidden = false;
+    });
+    btn.addEventListener('click', () => { installPrompt?.prompt(); installPrompt = null; btn.hidden = true; });
+  </script>
+</body>
+</html>
