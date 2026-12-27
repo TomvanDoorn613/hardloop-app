@@ -58,7 +58,7 @@ export function vdotFromEasyPace(secPerKm, spread = 100) {
 }
 
 /** Grenzen van het instelbare tempobereik, in procenten van het standaardgat (100 = volgens Daniels). */
-export const SPREAD = { min: 10, max: 140, step: 5, standard: 100 };
+export const SPREAD = { min: 0, max: 140, step: 5, standard: 100 };
 
 export function clampSpread(x) {
   const n = Number(x);

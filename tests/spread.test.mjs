@@ -24,7 +24,7 @@ for (let min = 15; min <= 45; min++) {
   let prev = 0;
   for (let sp = SPREAD.min; sp <= SPREAD.max; sp += SPREAD.step) {
     const P = trainingPaces(v, sp);
-    if (!(P.recovery.fast >= P.easy.fast && P.recovery.slow >= P.easy.slow && P.easy.fast > P.marathon.fast && P.easy.fast > P.threshold.slow)) order = false;
+    if (!(P.recovery.fast >= P.easy.fast && P.recovery.slow >= P.easy.slow && P.easy.fast > P.marathon.fast && P.easy.fast >= P.threshold.slow)) order = false;
     if (P.easy.slow - P.easy.fast < 19.9) width = false;
     for (const k of ['threshold', 'tenK', 'fiveK', 'interval', 'repetition']) if (P[k].fast !== std[k].fast) fastSame = false;
     if (paceGap(P) < prev) monotone = false;
@@ -36,14 +36,19 @@ check(width, 'rustig bereik blijft minstens 20 s breed');
 check(fastSame, 'snelle tempo\'s blijven gelijk bij een recente tijd');
 check(monotone, 'schuifbalk verder geeft nooit een kleiner gat');
 
-// langzamere loper: 8:00 rustig wordt rond 6:20-6:45
+// langzamere loper: 8:00 rustig wordt rond 6:20-6:40
 const P = trainingPaces(vdotFromRace(5000, 30 * 60), SPREAD.min);
-check(P.easy.fast < 390 && P.easy.slow < 410, `kleinste gat bij 5 km in 30:00: rustig ${formatPace(P.easy.fast)}-${formatPace(P.easy.slow)}`);
+check(P.easy.fast <= 380 && P.easy.slow >= 380 && P.easy.slow < 402, `kleinste gat bij 5 km in 30:00: rustig ${formatPace(P.easy.fast)}-${formatPace(P.easy.slow)}`);
 
 // niveau op rustig tempo: dat tempo blijft staan en de snelle kant schuift
-for (const sp of [10, 50, 100, 140]) {
+for (const sp of [0, 50, 100, 140]) {
   const v = vdotFromEasyPace(380, sp), Q = trainingPaces(v, sp);
   check(near((Q.easy.fast + Q.easy.slow) / 2, 380, 12), `rustig blijft rond 6:20 bij ${sp}% (snel ${formatPace(Q.repetition.fast)})`);
+}
+// 6:20 rustig en 5:30 kort en snel is haalbaar op de kleinste stand
+{
+  const Q = trainingPaces(vdotFromEasyPace(380, 0), 0);
+  check(near(Q.easy.fast, 380, 1) && near((Q.repetition.fast + Q.repetition.slow) / 2, 330, 6), `kleinste gat bij rustig 6:20: ${formatPace(Q.easy.fast)}-${formatPace(Q.easy.slow)}, snel ${formatPace(Q.repetition.fast)}-${formatPace(Q.repetition.slow)}`);
 }
 check(currentVdot({ ...base(), fitness: { method: 'easy', easyPace: 380 }, paceSpread: 50 }) < vdotFromEasyPace(380), 'kleiner gat geeft rustigere snelle tempo\'s');
 
