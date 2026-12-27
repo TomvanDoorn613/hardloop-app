@@ -893,13 +893,13 @@ function spreadCard(settings) {
     <p class="muted">Is rustig lopen in je schema zo langzaam dat het geen rennen meer is? Maak het gat dan kleiner. ${fixed}</p>
     <input type="range" id="spread" class="spread" min="${SPREAD.min}" max="${SPREAD.max}" step="${SPREAD.step}" value="${settings.paceSpread}" aria-label="Gat tussen rustig en snel tempo">
     <div class="spread-ends small muted"><span>Klein gat</span><span>Groot gat</span></div>
-    <div class="grid grid-3">
+    <div class="spread-stats">
       <div class="stat"><div class="label">Rustig</div><div class="value" id="spEasy"></div><div class="sub">per km</div></div>
       <div class="stat"><div class="label">Kort en snel</div><div class="value" id="spFast"></div><div class="sub">per km</div></div>
       <div class="stat"><div class="label">Gat</div><div class="value" id="spGap"></div><div class="sub" id="spStd"></div></div>
     </div>
     <p class="small" id="spWarn" role="status" hidden></p>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem"><button id="spSave" class="primary" disabled>Toepassen op mijn schema</button><button id="spReset">Standaard</button></div></div>`;
+    <div class="row" style="margin-top:.8rem"><button id="spSave" class="primary" disabled>Toepassen op mijn schema</button><button id="spReset">Standaard</button></div></div>`;
 }
 
 function bindSpreadCard() {
