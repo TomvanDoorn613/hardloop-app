@@ -19,10 +19,14 @@ export function collectRuns(plan, st) {
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
+const RACE_NAME = /wedstrijd|race|parkrun|tijdrit|time ?trial|\bpr\b|halve|marathon|loop\b/i;
+/** Namen van gewone trainingen, ook als er 'loop', 'wedstrijd' of 'marathon' in staat (Duurloop, Wedstrijdtempo, Opscherpen voor de wedstrijd). */
+const TRAINING_NAME = /(duur|herstel|hard|ochtend|middag|avond|lunch|weekend)\s?loop|rustige?\b|tempo|interval|fartlek|drempel|snelheid|versnelling|opscherpen/i;
+
 /** Schatting van VDOT uit één run: alleen bij wedstrijden of duidelijk voluit gelopen runs. */
 export function runVdot(run, maxHr) {
   if (!run.km || run.km < 3 || !run.seconds) return null;
-  const isRace = run.planned?.type === 'race' || /wedstrijd|race|parkrun|tijdrit|time ?trial|\bpr\b|halve|marathon|loop\b/i.test(run.name || '');
+  const isRace = run.planned?.type === 'race' || (RACE_NAME.test(run.name || '') && !TRAINING_NAME.test(run.name || ''));
   const hardHr = run.avgHr && maxHr && run.avgHr >= maxHr * 0.88;
   if (!isRace && !hardHr) return null;
   const v = vdotFromRace(run.km * 1000, run.seconds);
@@ -82,7 +86,7 @@ export function analyze(plan, st, settings, today) {
   const weeks = plan.weeks;
   const cur = weeks.find((w) => today >= w.start && today <= w.end);
   const curVdot = cur?.vdot || plan.summary.vdot;
-  const P = trainingPaces(curVdot);
+  const P = trainingPaces(curVdot, settings.paceSpread);
   const maxHr = plan.summary.maxHr;
   const runs = collectRuns(plan, st);
   const all = weeks.flatMap((w) => w.workouts).filter((w) => !w.removed);

@@ -58,4 +58,10 @@ check(!autoPaceDelta(plan, heavy, N(), today), 'voelde te zwaar: geen verhoging'
 check(!autoPaceDelta(plan, quick, N({ vdotAdjustments: [{ date: '2027-01-18', on: '2027-01-20', delta: 1 }] }), today), 'hooguit eens per 2 weken');
 check(!autoPaceDelta(plan, quick, N({ autoPace: { enabled: true, since: '2027-01-24' } }), today), 'na ongedaan maken niet meteen opnieuw');
 check(all.every((w) => fastEdgePace(w) > 0), 'elke training heeft een snelste tempo');
+// namen van gewone trainingen tellen niet als wedstrijd
+const named = (name, type) => runVdot({ km: 10, seconds: 3000, name, planned: type ? { type } : null }, 190);
+for (const n of [...new Set(all.filter((w) => w.type !== 'race').map((w) => w.title)), 'W1 zo 27-12 Lange duurloop 12 km', 'Herstelloop', 'Rustige loop', 'Duurloop 14 km met 4 km marathontempo', 'Opscherpen voor de wedstrijd', '3 km op wedstrijdtempo', 'Avondloop'])
+  check(!named(n), `geen wedstrijd: ${n}`);
+for (const n of ['Zevenheuvelenloop', 'Dam tot Damloop', 'parkrun Kralingen', 'Halve marathon Egmond', 'Wedstrijd 10 km']) check(named(n)?.isRace, `wel een wedstrijd: ${n}`);
+check(named('Lange duurloop', 'race')?.isRace, 'geplande wedstrijd telt altijd');
 console.log(fails ? fails + ' FOUT' : 'Alles ok'); process.exit(fails ? 1 : 0);

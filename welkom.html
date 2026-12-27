@@ -12,7 +12,7 @@
   <meta property="og:description" content="Een hardloopschema op maat, gratis op je telefoon. Zo zet je de app erop en koppel je je Garmin.">
   <meta property="og:url" content="https://tomvandoorn613.github.io/hardloop-app/welkom.html">
   <meta property="og:image" content="https://tomvandoorn613.github.io/hardloop-app/icons/icon-512.png">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#b34f05">
   <!-- Zelfde manifest als de app: wie déze pagina op het beginscherm zet, krijgt de app. -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,28 +21,30 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Vanaf het beginscherm geopend: door naar de app zelf.
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('./');
   </script>
   <style>
-    main.welkom { max-width: 640px; padding-top: 1.6rem; padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); font-size: 1rem; }
-    .welkom h1 { font-size: 1.75rem; text-wrap: balance; }
-    .welkom .lead { font-size: 1.08rem; margin-bottom: 1.4rem; }
-    .welkom .card { padding: 1.2rem; }
-    .welkom ol { padding-left: 1.3rem; margin: .5rem 0 .8rem; }
+    .welkom .hero .field-title { font-size: clamp(3.2rem, 14vw, 5.5rem); max-width: 11ch; }
+    .welkom .hero > p { max-width: 34rem; }
+    .welkom .profile { display: block; width: 100%; max-width: 34rem; height: 72px; fill: currentColor; }
+    .welkom .card { max-width: 40rem; margin-bottom: 3rem; }
+    .welkom .card > h2 { font-family: var(--display); font-weight: 800; font-size: 2.1rem; line-height: 1; margin-bottom: .7rem; }
+    .welkom ol { padding-left: 1.3rem; margin: .5rem 0 1rem; }
     .welkom li { margin-bottom: .6rem; }
     .welkom li::marker { color: var(--muted); font-weight: 700; }
-    .welkom .card > :last-child { margin-bottom: 0; }
     .welkom details { border-top: 1px solid var(--border); }
-    .welkom summary { cursor: pointer; font-weight: 700; padding: .8rem 0; }
+    .welkom details:last-of-type { border-bottom: 1px solid var(--border); }
+    .welkom summary { cursor: pointer; font-weight: 650; padding: .8rem 0; }
     .welkom details > p, .welkom details > ol { margin-top: 0; }
-    .welkom #installBtn { margin: .3rem 0 1rem; }
-    .welkom #installBtn[hidden] { display: none; }
+    .welkom #installBtn { margin: .3rem 0 1.2rem; }
+    @media (max-width: 760px) { main.welkom { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); } }
   </style>
 </head>
-<body>
+<body class="has-field" style="--field:var(--f-threshold);--on-field:#fff">
   <header class="topbar">
     <div class="brand">
       <img src="icons/icon.svg" alt="" width="28" height="28">
@@ -50,8 +52,12 @@
     </div>
   </header>
   <main class="welkom">
-    <h1>Een hardloopschema dat bij jou past</h1>
-    <p class="lead">Je vult in hoe je nu loopt, waar je naartoe traint en op welke dagen je kunt. De app maakt daar je schema van. Hij is gratis en je hebt er geen account voor nodig.</p>
+    <div class="hero">
+      <h1 class="field-title">Een schema dat bij jou past</h1>
+      <!-- Zo tekent de app een training: inlopen, drie snelle blokken met pauze, uitlopen -->
+      <svg class="profile" viewBox="0 0 340 72" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46h68v26H0zM70 10h46v62H70zM118 54h22v18h-22zM142 10h46v62h-46zM190 54h22v18h-22zM214 10h46v62h-46zM262 46h78v26h-78z"/></svg>
+      <p>Je vult in hoe je nu loopt, waar je naartoe traint en op welke dagen je kunt. De app maakt daar je hardloopschema van. Hij is gratis en je hebt er geen account voor nodig.</p>
+    </div>
 
     <section class="card">
       <h2>1. Zet de app op je telefoon</h2>
@@ -78,13 +84,25 @@
 
     <section class="card">
       <h2>2. Maak je schema</h2>
-      <p>Vul in de app je gegevens, je niveau, je doel en je loopdagen in. Weet je al dat je een periode niet kunt lopen, zet die er dan ook bij. Tik daarna op <b>Schema genereren</b>.</p>
-      <p>Zonder Garmin ben je nu klaar. Je vinkt je trainingen zelf af in de app.</p>
+      <p>Vul in de app je gegevens, je niveau, je doel en je loopdagen in. Weet je al dat je een periode niet kunt lopen, zet die er dan ook bij. Tik daarna op <b>Schema maken</b>.</p>
     </section>
 
     <section class="card">
-      <h2>3. Koppel je Garmin</h2>
-      <p>Met een Garmin-horloge komen je trainingen op je horloge en je gelopen runs terug in de app. Dat loopt via intervals.icu, een gratis trainingssite. Je stelt het één keer in.</p>
+      <h2>3. Voelt rustig te langzaam?</h2>
+      <p>Je rustige runs horen langzaam te zijn, want daarvan herstel je. Maar als je wat minder snel loopt, kan dat tempo zo laag uitkomen dat het geen rennen meer is. Dat pas je aan met een schuifbalk.</p>
+      <ol>
+        <li>Open het tabblad <b>Tempo's</b> en zoek <b>Gat tussen rustig en snel</b>.</li>
+        <li>Schuif naar <b>Klein gat</b>. Onder de balk zie je meteen welke tempo's je krijgt.</li>
+        <li>Tik op <b>Toepassen op mijn schema</b>.</li>
+      </ol>
+      <p>Je zit goed als je tijdens een rustige run nog makkelijk kunt praten. Lukt dat niet, maak het gat dan weer groter.</p>
+      <p>Weet je al welk tempo voor jou rustig is? Kies dan onder <b>Doel</b> bij je niveau voor <b>Rustig tempo</b> en vul het daar in. Dat tempo blijft dan staan, en met een kleiner gat worden je snelle trainingen minder snel.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Koppel je Garmin</h2>
+      <p>Heb je geen Garmin, dan ben je al klaar en vink je je trainingen zelf af in de app.</p>
+      <p>Heb je er wel een, dan komen je trainingen op je horloge en je gelopen runs terug in de app, met feedback op hoe het ging. Dat loopt via intervals.icu, een gratis trainingssite. Je stelt het één keer in.</p>
       <ol>
         <li>Maak in je browser een eigen account op <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>.</li>
         <li>Ga daar naar <b>Settings</b> en zoek het blok <b>Garmin</b>. Log in met je Garmin-account en zet het uploaden van geplande trainingen aan (<b>Upload planned workouts</b>). Laat ook het ophalen van activiteiten aan staan.</li>
@@ -93,7 +111,7 @@
         <li>Tik op <b>Drempeltempo instellen</b>. Anders staan er geen tempo's bij je trainingen op je horloge.</li>
         <li>Tik op <b>Schema naar Garmin</b> en kies de komende 2 weken. Open daarna Garmin Connect, zodat je horloge synchroniseert.</li>
       </ol>
-      <div class="alert warn"><b>Houd je API key voor jezelf.</b> Wie hem heeft, kan bij je trainingen. Gebruik ook niet de key van iemand anders, want dan komen jouw trainingen op zijn of haar horloge.</div>
+      <div class="alert"><b>Houd je API key voor jezelf.</b> Wie hem heeft, kan bij je trainingen. Gebruik ook niet de key van iemand anders, want dan komen jouw trainingen op zijn of haar horloge.</div>
     </section>
 
     <section class="card">
