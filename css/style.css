@@ -263,3 +263,7 @@ details.plain > summary { cursor: pointer; font-weight: 600; }
 .ring { display: grid; place-items: center; }
 
 @media (max-width: 760px) { .hide-sm { display: none; } }
+
+/* Schuifbalk voor het gat tussen rustig en snel */
+.spread { width: 100%; padding: 0; min-height: 44px; border: 0; background: transparent; accent-color: var(--accent); }
+.spread-ends { display: flex; justify-content: space-between; margin: -.3rem 0 .8rem; }

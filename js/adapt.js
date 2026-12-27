@@ -82,7 +82,7 @@ export function analyze(plan, st, settings, today) {
   const weeks = plan.weeks;
   const cur = weeks.find((w) => today >= w.start && today <= w.end);
   const curVdot = cur?.vdot || plan.summary.vdot;
-  const P = trainingPaces(curVdot);
+  const P = trainingPaces(curVdot, settings.paceSpread);
   const maxHr = plan.summary.maxHr;
   const runs = collectRuns(plan, st);
   const all = weeks.flatMap((w) => w.workouts).filter((w) => !w.removed);

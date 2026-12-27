@@ -8,6 +8,7 @@ Werkt op laptop en telefoon (installeerbaar als app), en stuurt trainingen naar 
   weekvolume, doel (5 km t/m marathon, of "fitter worden"), wedstrijddatum of aantal weken en je loopdagen.
 - **Tempo's volgens de VDOT-methode** (Jack Daniels): rustig, duurloop, marathon, drempel, interval, snelheid, plus je doel-wedstrijdtempo.
   Tempo's schuiven mee met je verwachte vooruitgang.
+- **Gat tussen rustig en snel** instelbaar met een schuifbalk (bij Tempo's), voor lopers met een kleiner of groter tempobereik.
 - **Periodisering**: basis → opbouw → specifiek → taper, met herstelweken (elke 3e week vanaf 40 jaar of voor beginners, anders elke 4e).
 - **Afwezige weken** (bijv. oefening): vooraf in te plannen. Geen trainingen in die periode; daarna een terugkeerweek met minder volume,
   geen zware trainingen en iets rustigere tempo's afhankelijk van hoe lang je weg was. Ook "beperkte" weken (een paar losse loopjes) kunnen.

@@ -1,5 +1,5 @@
 import { generatePlan, defaultSettings, normalizeSettings, GOALS, PHASES, allWorkouts, findWeekForDate, currentVdot } from './plan.js';
-import { formatPace, formatTime, parseTime, ZONE_INFO, predictRaceTime, trainingPaces } from './vdot.js';
+import { formatPace, formatTime, parseTime, ZONE_INFO, predictRaceTime, trainingPaces, paceGap, SPREAD } from './vdot.js';
 import { todayStr, addDays, prettyDate, DAY_NAMES, DAY_SHORT, daysBetween, weekday, mondayOf, isoWeekNumber } from './dates.js';
 import { loadState, saveState, exportState, hashString, emptyState } from './store.js';
 import { IntervalsClient, pushWorkouts, cleanupOrphans, fetchCompleted, toIntervalsText, toEvent, eventName, explainError, saveSettingsNote, loadSettingsNote, toICS } from './intervals.js';
@@ -817,7 +817,7 @@ function renderTempos() {
   const plan = state.plan;
   const curWeek = plan && findWeekForDate(plan, todayStr());
   const vNow = curWeek?.vdot || vdot;
-  const P = trainingPaces(vNow);
+  const P = trainingPaces(vNow, settings.paceSpread);
   const s = plan?.summary;
   const dists = [['5 km', 5000], ['10 km', 10000], ['15 km', 15000], ['Halve marathon', 21097.5], ['Marathon', 42195]];
   const zonesOrder = ['recovery', 'easy', 'long', 'marathon', 'halfMarathon', 'threshold', 'tenK', 'fiveK', 'interval', 'repetition'];
@@ -829,9 +829,10 @@ function renderTempos() {
       <div class="stat"><div class="label">Verwacht aan het eind</div><div class="value">${s ? s.finalVdot.toFixed(1) : '-'}</div><div class="sub">${s?.goalVdot ? `doel vraagt ${s.goalVdot.toFixed(1)}` : ''}</div></div>
       <div class="stat"><div class="label">Drempeltempo</div><div class="value">${formatPace((P.threshold.fast + P.threshold.slow) / 2)}</div><div class="sub">per km</div></div>
     </div>
+    ${plan ? spreadCard(settings) : ''}
     <div class="grid grid-2">
       <div class="card"><h2>Trainingszones</h2><table><thead><tr><th>Zone</th><th class="num">Tempo /km</th></tr></thead><tbody>
-        ${zonesOrder.map((z) => `<tr><td><span class="dot" style="background:${zoneColor(z)}"></span> <b>${ZONE_INFO[z].label}</b><br><span class="small muted">${ZONE_INFO[z].desc}</span></td><td class="num nowrap">${paceRange(P[z])}</td></tr>`).join('')}
+        ${zonesOrder.map((z) => `<tr><td><span class="dot" style="background:${zoneColor(z)}"></span> <b>${ZONE_INFO[z].label}</b><br><span class="small muted">${zoneDesc(z, settings.paceSpread)}</span></td><td class="num nowrap">${paceRange(P[z])}</td></tr>`).join('')}
         ${s?.isRace ? `<tr><td><span class="dot" style="background:${zoneColor('race')}"></span> <b>Doel-wedstrijdtempo</b><br><span class="small muted">Gebruikt in de specifieke trainingen.</span></td><td class="num">${formatPace(s.racePace)}</td></tr>` : ''}
       </tbody></table></div>
       <div>
@@ -860,6 +861,7 @@ function renderTempos() {
       <p class="small muted">De app kijkt naar je laatste 5 trainingen. Zijn er minstens 4 sneller dan voorgeschreven, waaronder een zware training, en was het volgens je hartslag en gevoel niet te zwaar? Dan gaan je tempo's iets omhoog, hooguit eens per 2 weken. Trainingen die al op je Garmin staan worden meteen bijgewerkt. Een te snelle rustige loop met hoge hartslag telt niet mee.</p></div>` : ''}
     ${client().configured ? `<div class="card"><h2>Drempeltempo in intervals.icu</h2><p>Zonder drempeltempo in intervals.icu komen de tempodoelen niet goed op je Garmin. Stel het hier met één klik in (${formatPace((P.threshold.fast + P.threshold.slow) / 2)} /km).</p><button id="setThr" class="primary">Drempeltempo instellen</button></div>` : ''}`;
   $app.querySelectorAll('input[name="pc"]').forEach((r) => r.addEventListener('change', () => { state.view = { ...(state.view || {}), pacing: r.value }; persist(); render(); }));
+  if (plan) bindSpreadCard();
   document.getElementById('autoPace')?.addEventListener('change', (e) => { state.settings.autoPace = { ...state.settings.autoPace, enabled: e.target.checked }; persist(); });
   document.getElementById('setThr')?.addEventListener('click', async (e) => {
     e.target.disabled = true;
@@ -867,6 +869,72 @@ function renderTempos() {
     catch (err) { toast(explainError(err), 8000); }
     e.target.disabled = false;
   });
+}
+
+function zoneDesc(z, spread) {
+  if (spread < 100 && z === 'marathon') return 'Iets sneller dan je voorspelde marathontempo, passend bij je kleinere gat.';
+  if (spread < 100 && z === 'halfMarathon') return 'Iets sneller dan je voorspelde tempo op de halve marathon, passend bij je kleinere gat.';
+  return ZONE_INFO[z].desc;
+}
+
+/** Tempo's van deze week als het gat tussen rustig en snel op `spread` staat. */
+function pacesWithSpread(spread) {
+  const settings = { ...state.settings, paceSpread: spread };
+  const plan = generatePlan(settings, { reanchor: state.reanchor });
+  const vdot = findWeekForDate(plan, todayStr())?.vdot || plan.summary.vdot;
+  return { P: trainingPaces(vdot, spread), racePace: plan.summary.racePace };
+}
+
+function spreadCard(settings) {
+  const fixed = settings.fitness.method === 'easy'
+    ? 'Je ingevulde rustige tempo blijft de basis, dus vooral je snelle tempo\'s schuiven.'
+    : 'Je snelle tempo\'s komen uit je recente tijd en blijven gelijk, dus je rustige tempo schuift.';
+  return `<div class="card" id="spreadCard"><h2>Gat tussen rustig en snel</h2>
+    <p class="muted">Is rustig lopen in je schema zo langzaam dat het geen rennen meer is? Maak het gat dan kleiner. ${fixed}</p>
+    <input type="range" id="spread" class="spread" min="${SPREAD.min}" max="${SPREAD.max}" step="${SPREAD.step}" value="${settings.paceSpread}" aria-label="Gat tussen rustig en snel tempo">
+    <div class="spread-ends small muted"><span>Klein gat</span><span>Groot gat</span></div>
+    <div class="grid grid-3">
+      <div class="stat"><div class="label">Rustig</div><div class="value" id="spEasy"></div><div class="sub">per km</div></div>
+      <div class="stat"><div class="label">Kort en snel</div><div class="value" id="spFast"></div><div class="sub">per km</div></div>
+      <div class="stat"><div class="label">Gat</div><div class="value" id="spGap"></div><div class="sub" id="spStd"></div></div>
+    </div>
+    <p class="small" id="spWarn" role="status" hidden></p>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem"><button id="spSave" class="primary" disabled>Toepassen op mijn schema</button><button id="spReset">Standaard</button></div></div>`;
+}
+
+function bindSpreadCard() {
+  const el = (id) => document.getElementById(id);
+  const slider = el('spread');
+  const std = paceGap(pacesWithSpread(SPREAD.standard).P);
+  const show = () => {
+    const spread = Number(slider.value);
+    const { P, racePace } = pacesWithSpread(spread);
+    el('spEasy').textContent = paceRange(P.easy);
+    el('spFast').textContent = paceRange(P.repetition);
+    el('spGap').textContent = formatPace(paceGap(P));
+    el('spStd').textContent = spread === SPREAD.standard ? 'standaard' : `standaard ${formatPace(std)}`;
+    slider.setAttribute('aria-valuetext', `Rustig ${paceRange(P.easy)}, snel ${paceRange(P.repetition)} per km`);
+    let warn = '';
+    if (racePace && P.easy.fast < racePace) warn = `Je rustige tempo is nu sneller dan je wedstrijdtempo (${formatPace(racePace)} /km). Loop je dit echt ontspannen? Dan ben je waarschijnlijk fitter dan je schema denkt: vul bij Doel een recentere tijd in.`;
+    else if (spread <= 40) warn = 'Rustig ligt nu dicht bij je drempeltempo. Je moet nog makkelijk kunnen praten. Lukt dat niet, maak het gat dan iets groter, anders herstel je te weinig.';
+    el('spWarn').textContent = warn; el('spWarn').hidden = !warn;
+    el('spSave').disabled = spread === state.settings.paceSpread;
+    el('spReset').disabled = spread === SPREAD.standard;
+  };
+  slider.addEventListener('input', show);
+  el('spReset').addEventListener('click', () => { slider.value = SPREAD.standard; show(); });
+  el('spSave').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const spread = Number(slider.value);
+    toast('Je tempo\'s zijn aangepast'); // vóór het versturen, zodat een foutmelding zichtbaar blijft
+    await changePaces(() => {
+      state.settings.paceSpread = spread;
+      // eerdere runs niet met de nieuwe tempo's vergelijken om automatisch te versnellen
+      state.settings.autoPace = { ...state.settings.autoPace, since: todayStr() };
+    });
+    render();
+  });
+  show();
 }
 
 function pacingCard(s) {
@@ -951,6 +1019,7 @@ function renderProfile() {
         <div class="field"><label for="lrun">Langste loop recent (km)</label><input id="lrun" type="number" min="0" step="0.5" value="${f.longestRunKm}"></div>
       </div>
       <div class="small muted" id="vdotPreview"></div>
+      <div class="hint">Voelt rustig te langzaam of te snel? Het gat tussen rustig en snel stel je in bij Tempo's.</div>
     </div>
 
     <div class="card"><h2>3. Doel</h2>
@@ -1079,7 +1148,7 @@ function renderProfile() {
     if (tmp) {
       const v = currentVdot(tmp);
       if (isFinite(v) && v > 15 && v < 90) {
-        const P = trainingPaces(v);
+        const P = trainingPaces(v, tmp.paceSpread);
         document.getElementById('vdotPreview').innerHTML = `VDOT ${v.toFixed(1)} · rustig ${paceRange(P.easy)} · drempel ${formatPace(P.threshold.fast + 3)} · 5 km ≈ ${formatTime(predictRaceTime(v, 5000))} · 10 km ≈ ${formatTime(predictRaceTime(v, 10000))}`;
       } else document.getElementById('vdotPreview').textContent = '';
     }
