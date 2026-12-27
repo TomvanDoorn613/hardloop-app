@@ -588,7 +588,7 @@ function calendarHtml(plan) {
     const ex = (w.extras || []).filter((x) => x.date === d);
     const st = wo ? statusOf(wo) : null;
     return `<div class="cal-day ${d === today ? 'today' : ''} ${wo ? 'has' : ''}" ${wo ? `data-wo="${wo.id}"` : ''}>
-          <span class="cal-date">${Number(d.slice(8))}${d.slice(8) === '01' ? ' ' + prettyDate(d, false).split(' ')[1] : ''}</span>
+          <span class="cal-date">${Number(d.slice(8))}${d.slice(8) === '01' ? `<span class="hide-sm"> ${prettyDate(d, false).split(' ')[1]}</span>` : ''}</span>
           ${wo ? `<span class="cal-wo" ><i class="dot" style="background:${zoneColor(wo.zone)}"></i>${st === 'done' ? icon('check') : st === 'missed' ? icon('close') : ''}<span class="cal-type">${esc(TYPE_LABEL[wo.type] || wo.type)}</span><b>${String(Math.round(wo.km * 10) / 10).replace('.', ',')}</b></span>` : ''}
           ${ex.map((x) => `<span class="cal-ex" title="${esc(x.title)}">${x.type === 'mobility' ? 'mob' : 'kracht'}</span>`).join('')}</div>`;
   }).join('')}</div>`).join('')}</div>`;
