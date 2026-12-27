@@ -41,6 +41,7 @@ Krijg je een verbindingsfout (CORS)? Zet dan de gratis proxy in `worker/proxy.js
 - Gegevens staan in `localStorage` van je browser. De API key gaat alleen naar intervals.icu (of je eigen proxy).
 - `js/vdot.js`: VDOT-formules en tempozones · `js/plan.js`: schema-generator · `js/workouts.js`: trainingsvormen ·
   `js/intervals.js`: intervals.icu-API en workouttekst · `js/app.js`: interface.
+- `js/feedback.js`: feedback na een gelopen run (tempo per blok, hartslag, opbouw, vooruitgang).
 - `js/adapt.js`: coach en statistieken · `js/extras.js`: kracht- en mobiliteitsoefeningen.
 - Tests: `npm test` (o.a. 3.000 willekeurige profielen die op veiligheidsregels worden gecontroleerd).
 

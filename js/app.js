@@ -3,7 +3,8 @@ import { formatPace, formatTime, parseTime, ZONE_INFO, predictRaceTime, training
 import { todayStr, addDays, prettyDate, DAY_NAMES, DAY_SHORT, daysBetween, weekday, mondayOf, isoWeekNumber } from './dates.js';
 import { loadState, saveState, exportState, hashString, emptyState } from './store.js';
 import { IntervalsClient, pushWorkouts, cleanupOrphans, fetchCompleted, toIntervalsText, toEvent, eventName, explainError, saveSettingsNote, loadSettingsNote, toICS } from './intervals.js';
-import { analyze, autoPaceDelta, stats, runVdot } from './adapt.js';
+import { analyze, autoPaceDelta, stats, runVdot, collectRuns } from './adapt.js';
+import { compactDetail, reviewRun } from './feedback.js';
 import { extraToText } from './extras.js';
 import { flattenSteps } from './workouts.js';
 
@@ -222,6 +223,7 @@ function openWorkout(id) {
     <div class="row small muted">${fmtKm(wo.km)} · ~${fmtMin(wo.minutes)} ${statusChip(wo)}</div>
     <div style="margin:.6rem 0">${structureSvg(wo)}</div>
     ${compare}
+    ${c ? `<div id="runReview">${reviewHtml(c.activityId)}</div>` : ''}
     ${st === 'done' ? feedbackHtml(wo) : ''}
     <p>${esc(wo.notes || '')}</p>
     ${stepsHtml(wo.steps)}
@@ -244,6 +246,8 @@ function openWorkout(id) {
     <details class="plain" style="margin-top:.6rem"><summary>Workouttekst voor intervals.icu</summary>
       <pre class="code">${esc(toIntervalsText(wo))}</pre></details>`;
   showModal();
+  openRunId = c?.activityId || null;
+  if (c) refreshReview(c.activityId);
 
   const setOverride = (patch) => {
     const o = { ...(state.settings.overrides[wo.id] || {}), ...patch };
@@ -319,13 +323,84 @@ function feedbackHtml(wo) {
     <div class="hint">De coach gebruikt dit om je tempo's bij te sturen.</div></div>`;
 }
 function bindFeedback(wo) {
-  const save = (patch) => { state.feedback[wo.id] = { ...(state.feedback[wo.id] || {}), ...patch, date: wo.date }; persist(); };
+  const save = (patch) => { state.feedback[wo.id] = { ...(state.feedback[wo.id] || {}), ...patch, date: wo.date }; persist(); redrawReview(state.completed[wo.id]?.activityId); };
   document.querySelectorAll('[data-feel]').forEach((b) => b.addEventListener('click', () => {
     save({ feel: b.dataset.feel });
     document.querySelectorAll('[data-feel]').forEach((x) => x.classList.toggle('primary', x === b));
     toast('Bedankt! 👍', 1500);
   }));
   document.getElementById('fbRpe')?.addEventListener('change', (e) => save({ rpe: Number(e.target.value) || null }));
+}
+
+// ---------- Feedback op een gelopen run ----------
+function findRun(activityId) {
+  return collectRuns(state.plan, state).find((r) => String(r.activityId) === String(activityId));
+}
+function review(run) {
+  return reviewRun(run, { runs: collectRuns(state.plan, state), details: state.runDetails, maxHr: state.plan.summary.maxHr });
+}
+const VERDICT = { op: 'op tempo', snel: 'sneller', traag: 'langzamer' };
+function reviewHtml(activityId) {
+  const run = findRun(activityId);
+  if (!run) return '';
+  const r = review(run);
+  const table = (rows, head) => `<table><thead><tr>${head.map((h, i) => `<th${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((c) => `<tr>${c.map((x, i) => `<td${i ? ' class="num"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<section class="review"><h3>${esc(r.title)}</h3>
+    <dl>${r.lines.map((l) => `<div><dt>${esc(l.label)}</dt><dd>${esc(l.text)}</dd></div>`).join('')}</dl>
+    ${r.tip ? `<p class="tip"><b>Voor de volgende keer:</b> ${esc(r.tip)}</p>` : ''}
+    ${r.blocks ? `<details class="plain"><summary>Snelle blokken</summary>${table(r.blocks.map((b, i) => [i + 1, `${formatPace(b.pace)} /km`, b.hr || '–', VERDICT[b.verdict]]), ['Blok', 'Tempo', 'Hartslag', 'Doel'])}</details>` : ''}
+    ${r.splits ? `<details class="plain"><summary>Kilometertijden</summary>${table(r.splits.map((s, i) => [s.m >= 950 ? i + 1 : `laatste ${s.m} m`, `${formatPace(s.pace)} /km`, s.hr || '–']), ['Km', 'Tempo', 'Hartslag'])}</details>` : ''}</section>`;
+}
+function redrawReview(activityId) {
+  const box = document.getElementById('runReview');
+  if (box && activityId) box.innerHTML = reviewHtml(activityId);
+}
+/** Kilometertijden en rondes van één run ophalen. De geplande stappen gaan mee, zodat de feedback klopt als je schema later wijzigt. */
+async function loadRunDetail(run) {
+  const c = client();
+  const [streams, laps] = await Promise.allSettled([c.getActivityStreams(run.activityId), c.getActivityIntervals(run.activityId)]);
+  if (streams.status === 'rejected' && laps.status === 'rejected') return false;
+  const old = state.runDetails[run.activityId];
+  state.runDetails[run.activityId] = {
+    ...compactDetail(streams.value, laps.value), woId: run.planned?.id || null,
+    steps: old && old.woId === run.planned?.id ? old.steps : run.planned?.steps || null,
+  };
+  return true;
+}
+const needsDetail = (run) => client().configured && run?.activityId && (!state.runDetails[run.activityId] || state.runDetails[run.activityId].woId !== (run.planned?.id || null));
+async function refreshReview(activityId) {
+  const run = findRun(activityId);
+  if (!needsDetail(run) || !(await loadRunDetail(run))) return;
+  persist();
+  if (document.getElementById('runReview')?.isConnected && openRunId === activityId) redrawReview(activityId);
+}
+let openRunId = null;
+/** Een losse run (niet in het schema) openen. */
+function openRun(activityId) {
+  const run = findRun(activityId);
+  if (!run) return;
+  if (run.planned) { openWorkout(run.planned.id); return; }
+  openRunId = activityId;
+  document.getElementById('modalBody').innerHTML = `<div class="muted small">${prettyDate(run.date)}</div><h2>${esc(run.name)}</h2>
+    <p>${fmtKm(run.km)} in ${formatTime(run.seconds)}, gemiddeld ${formatPace(run.pace)} /km</p>
+    <div id="runReview">${reviewHtml(activityId)}</div>
+    ${run.url ? `<p><a href="${esc(run.url)}" target="_blank" rel="noopener">Bekijk in intervals.icu</a></p>` : ''}`;
+  showModal();
+  refreshReview(activityId);
+}
+/** Kaart op Vandaag met de feedback op je laatste run, tot je hem wegklikt of twee dagen later. */
+function lastRunCard() {
+  const run = collectRuns(state.plan, state).at(-1);
+  if (!run?.activityId || daysBetween(run.date, todayStr()) > 2 || state.dismissed[`run-${run.activityId}`]) return '';
+  const r = review(run);
+  return `<section class="card review"><div class="row between"><span class="muted small">Je laatste run, ${prettyDate(run.date)}: ${fmtKm(run.km)}</span>
+      <button class="ghost small" id="hideRun" data-run="${esc(run.activityId)}" aria-label="Verbergen">×</button></div>
+    <h2>${esc(r.title)}</h2>
+    ${r.lines.slice(0, 2).map((l) => `<p>${esc(l.text)}</p>`).join('')}
+    <button class="small" data-run-open="${esc(run.activityId)}">Bekijk alle feedback</button></section>`;
+}
+function bindRunClicks(root = $app) {
+  root.querySelectorAll('[data-run-open]').forEach((el) => el.addEventListener('click', () => openRun(el.dataset.runOpen)));
 }
 
 function showModal() {
@@ -381,6 +456,7 @@ function renderToday() {
   $app.innerHTML = `
     ${hero}
     ${todayExtras.length ? `<div class="card tight">${todayExtras.map(extraRow).join('')}</div>` : ''}
+    ${lastRunCard()}
     ${insights.map(insightCard).join('')}
     <div class="grid grid-4">
       <div class="stat"><div class="label">${s.isRace ? 'Wedstrijd' : 'Doel'}</div><div class="value">${s.isRace ? (daysToRace >= 0 ? `${daysToRace} d` : 'Klaar!') : esc(s.goal.label)}</div><div class="sub">${s.isRace ? `${esc(state.settings.goal.raceName || s.goal.label)} · ${prettyDate(s.raceDate)}` : `${s.nWeeks} weken`}</div></div>
@@ -404,6 +480,8 @@ function renderToday() {
   bindWorkoutClicks();
   bindExtraClicks();
   bindInsights();
+  bindRunClicks();
+  document.getElementById('hideRun')?.addEventListener('click', (e) => { state.dismissed[`run-${e.currentTarget.dataset.run}`] = true; persist(); render(); });
   $app.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openWorkout(b.dataset.open)));
   document.getElementById('pushSoon')?.addEventListener('click', async (e) => { e.target.disabled = true; await doPush(pending); render(); });
   document.getElementById('syncNow')?.addEventListener('click', async (e) => { e.target.disabled = true; await doFetch(); render(); });
@@ -495,7 +573,7 @@ function recentHtml() {
   for (const u of state.unplanned || []) items.push({ ...u, planned: null });
   items.sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!items.length) return `<p class="muted">${client().configured ? 'Nog geen runs opgehaald.' : 'Koppel intervals.icu om je gelopen trainingen hier te zien.'}</p>`;
-  return `<table><tbody>${items.slice(0, 6).map((a) => `<tr ${a.planned ? `data-wo="${a.planned.id}" style="cursor:pointer"` : ''}>
+  return `<table><tbody>${items.slice(0, 6).map((a) => `<tr ${a.planned ? `data-wo="${a.planned.id}"` : `data-run-open="${esc(a.activityId)}"`} style="cursor:pointer">
     <td><b>${prettyDate(a.date)}</b><br><span class="small muted">${esc(a.planned ? a.planned.title : a.name + ' (ongepland)')}</span></td>
     <td class="num">${fmtKm(a.km)}<br><span class="small muted">${formatPace(a.pace)} /km</span></td></tr>`).join('')}</tbody></table>`;
 }
@@ -719,6 +797,9 @@ async function doFetch(silent = false) {
     persist();
     if (!silent) toast(`✓ ${Object.keys(res.matched).length} voltooide training(en) gekoppeld${res.unplanned.length ? `, ${res.unplanned.length} losse run(s)` : ''}.`);
     await autoAdjustPaces();
+    // details voor de feedback, alleen van je laatste runs; oudere volgen als je ze opent
+    const recent = collectRuns(state.plan, state).filter((r) => needsDetail(r) && daysBetween(r.date, todayStr()) <= 14).slice(-6);
+    if (recent.length && (await Promise.all(recent.map(loadRunDetail))).some(Boolean)) persist();
   } catch (e) {
     if (!silent) toast(explainError(e), 8000);
   }
@@ -800,11 +881,12 @@ function renderStats() {
       <div class="progress" style="height:14px"><div style="width:${Math.round(S.easyShare * 100)}%;background:var(--good)"></div></div>
       <p class="small">${Math.round(S.easyShare * 100)}% rustig, ${100 - Math.round(S.easyShare * 100)}% stevig of snel. Goede schema's zitten rond 80/20: het meeste rustig, een klein deel echt zwaar.</p></div>
     <div class="card"><h2>Logboek</h2>${S.allRuns.length ? `<table><thead><tr><th>Datum</th><th>Training</th><th class="num">Afstand</th><th class="num">Tempo</th><th class="num hide-sm">Hartslag</th><th class="hide-sm">Gevoel</th></tr></thead><tbody>
-      ${[...S.allRuns].reverse().map((r) => `<tr ${r.planned ? `data-wo="${r.planned.id}" style="cursor:pointer"` : ''}><td class="nowrap">${prettyDate(r.date)}</td><td>${esc(r.planned ? r.planned.title : r.name)}${r.planned ? '' : ' <span class="chip">los</span>'}</td>
+      ${[...S.allRuns].reverse().map((r) => `<tr ${r.planned ? `data-wo="${r.planned.id}"` : `data-run-open="${esc(r.activityId)}"`} style="cursor:pointer"><td class="nowrap">${prettyDate(r.date)}</td><td>${esc(r.planned ? r.planned.title : r.name)}${r.planned ? '' : ' <span class="chip">los</span>'}</td>
         <td class="num">${r.km.toFixed(1).replace('.', ',')}${r.planned ? `<span class="small muted">/${String(r.planned.km).replace('.', ',')}</span>` : ''}</td><td class="num">${formatPace(r.pace)}</td><td class="num hide-sm">${r.avgHr ? Math.round(r.avgHr) : '–'}</td>
         <td class="hide-sm">${r.feedback?.feel ? FEELS.find((f) => f[0] === r.feedback.feel)?.[1] || '' : ''}${r.feedback?.rpe ? ` ${r.feedback.rpe}` : ''}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${client().configured ? 'Nog geen runs opgehaald.' : 'Koppel intervals.icu om je runs hier te zien.'}</p>`}</div>
     ${state.settings.vdotAdjustments.length ? `<div class="card"><h2>Tempo-aanpassingen</h2><table><tbody>${state.settings.vdotAdjustments.map((a, i) => `<tr><td>${prettyDate(a.date)}</td><td>${esc(a.reason || 'Handmatig')}</td><td class="num">${a.delta > 0 ? '+' : ''}${a.delta}</td><td class="num"><button class="ghost small" data-undo="${i}">Ongedaan maken</button></td></tr>`).join('')}</tbody></table></div>` : ''}`;
   bindWorkoutClicks();
+  bindRunClicks();
   $app.querySelectorAll('[data-undo]').forEach((b) => b.addEventListener('click', () => {
     undoAdjustment(Number(b.dataset.undo));
   }));
