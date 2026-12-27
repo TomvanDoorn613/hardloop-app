@@ -352,3 +352,12 @@ dd { margin: 0 0 .8rem; }
 
 @media (max-width: 760px) { .hide-sm { display: none; } }
 @media (max-width: 380px) { table { font-size: .9375rem; } td.nowrap { white-space: normal; } }
+
+/* Schuifbalk voor het gat tussen rustig en snel */
+.spread { width: 100%; padding: 0; min-height: 44px; border: 0; background: transparent; accent-color: var(--accent); }
+.spread-ends { display: flex; justify-content: space-between; margin: -.3rem 0 .8rem; }
+.spread:focus { outline: none; }
+.spread:focus-visible { outline: 2px solid var(--accent); border-radius: 8px; }
+.spread-stats { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: .5rem; margin-bottom: .7rem; }
+.spread-stats .stat { padding: .6rem; min-width: 0; }
+.spread-stats .value { font-size: 1.1rem; white-space: nowrap; }

@@ -1,7 +1,7 @@
 // Schema-generator. Deterministisch: dezelfde instellingen geven hetzelfde schema,
 // zodat een schema op een ander apparaat opnieuw opgebouwd kan worden.
 
-import { vdotFromRace, vdotFromEasyPace, trainingPaces, predictRaceTime, detrainingFactor, estimateMaxHr, heartRateZones } from './vdot.js';
+import { vdotFromRace, vdotFromEasyPace, trainingPaces, predictRaceTime, detrainingFactor, estimateMaxHr, heartRateZones, clampSpread } from './vdot.js';
 import { addDays, weekday, mondayOf, daysBetween, todayStr, parseDate } from './dates.js';
 import { builders, workoutTotals } from './workouts.js';
 import { strengthSession, mobilitySession, absenceCircuit } from './extras.js';
@@ -32,6 +32,7 @@ export function defaultSettings() {
     schedule: { runDays: [1, 3, 6], longRunDay: 6 },
     absences: [],
     overrides: {},
+    paceSpread: 100, // gat tussen rustig en snel tempo, in % van standaard
     extras: { strengthPerWeek: 1, mobility: true },
     extraRaces: [],
     vdotAdjustments: [],
@@ -50,13 +51,14 @@ export function normalizeSettings(s) {
   out.extraRaces = Array.isArray(s?.extraRaces) ? s.extraRaces : [];
   out.vdotAdjustments = Array.isArray(s?.vdotAdjustments) ? s.vdotAdjustments : [];
   out.overrides = s?.overrides || {};
+  out.paceSpread = clampSpread(s?.paceSpread);
   return out;
 }
 
 export function currentVdot(settings) {
   const f = settings.fitness;
   if (f.method === 'race' && f.raceDistance && f.raceTime) return vdotFromRace(f.raceDistance, f.raceTime);
-  if (f.method === 'easy' && f.easyPace) return vdotFromEasyPace(f.easyPace);
+  if (f.method === 'easy' && f.easyPace) return vdotFromEasyPace(f.easyPace, clampSpread(settings.paceSpread));
   return 40;
 }
 
@@ -149,6 +151,7 @@ export function generatePlan(rawSettings, opts = {}) {
   }
 
   const vdot0 = currentVdot(settings);
+  const spread = settings.paceSpread;
   const runDays = [...new Set(schedule.runDays)].sort((a, b) => a - b);
   const plannedRuns = Math.max(2, runDays.length);
 
@@ -265,7 +268,7 @@ export function generatePlan(rawSettings, opts = {}) {
       st.daysOff = 0;
     }
 
-    const P = trainingPaces(vdotW * st.vdotFactor);
+    const P = trainingPaces(vdotW * st.vdotFactor, spread);
     P.race = isRace ? { fast: racePaceSec - 2, slow: racePaceSec + 2 } : P.tenK;
     w.vdot = vdotW * st.vdotFactor;
     w.paces = P;
@@ -460,7 +463,7 @@ export function generatePlan(rawSettings, opts = {}) {
     const rw = weeks.find((w) => raceDate >= w.start && raceDate <= w.end);
     if (rw && !rw.workouts.some((x) => x.type === 'race')) {
       rw.workouts = rw.workouts.filter((x) => x.date < addDays(raceDate, -1));
-      const P = trainingPaces(rw.vdot || vdot0);
+      const P = trainingPaces(rw.vdot || vdot0, spread);
       P.race = { fast: racePaceSec - 2, slow: racePaceSec + 2 };
       pushWorkout(rw, raceDate, builders.race({ ...ctxBase }, P, G.meters, goal.raceName || G.label));
       rw.kind = 'race';
@@ -476,7 +479,7 @@ export function generatePlan(rawSettings, opts = {}) {
     const rw = weeks.find((w) => xr.date >= w.start && xr.date <= w.end);
     if (!rw) continue;
     const vd = rw.vdot || vdot0;
-    const P = rw.paces ? { ...rw.paces } : trainingPaces(vd);
+    const P = rw.paces ? { ...rw.paces } : trainingPaces(vd, spread);
     const pace = xr.targetTime ? xr.targetTime / (xr.distance / 1000) : predictRaceTime(vd, xr.distance) / (xr.distance / 1000);
     P.race = { fast: pace - 2, slow: pace + 2 };
     // dag ervoor rust, rondom geen zware trainingen
@@ -498,7 +501,7 @@ export function generatePlan(rawSettings, opts = {}) {
     for (const w2 of weeks) finalizeWeek(w2);
   }
 
-  applyOverrides(weeks, settings.overrides, ctxBase);
+  applyOverrides(weeks, settings.overrides, ctxBase, spread);
   placeExtras(weeks, settings, { startDate, endDate, absentDays, raceDate });
 
   const maxHr = profile.maxHr || estimateMaxHr(profile.age);
@@ -519,7 +522,7 @@ export function generatePlan(rawSettings, opts = {}) {
     racePace: racePaceSec,
     predictedNow: predictRaceTime(vdot0, G.meters),
     predictedRace: predictRaceTime(finalVdot, G.meters),
-    paces: trainingPaces(vdot0),
+    paces: trainingPaces(vdot0, spread),
     maxHr,
     hrZones: heartRateZones(maxHr, profile.restHr),
     cadence: cadenceAdvice(profile.heightCm),
@@ -540,7 +543,7 @@ function finalizeWeek(w) {
   w.plannedKm = Math.round(w.workouts.reduce((a, x) => a + x.km, 0) * 10) / 10;
 }
 
-function applyOverrides(weeks, overrides, ctxBase = {}) {
+function applyOverrides(weeks, overrides, ctxBase = {}, spread = 100) {
   const all = weeks.flatMap((w) => w.workouts);
   for (let i = 0; i < all.length; i++) {
     const wo = all[i];
@@ -548,7 +551,7 @@ function applyOverrides(weeks, overrides, ctxBase = {}) {
     if (!o) continue;
     if (o.lighter && wo.type !== 'race') {
       // lichtere variant: rustige loop van ongeveer 70% van de afstand
-      const P = weeks[wo.weekIndex]?.paces || trainingPaces(weeks[wo.weekIndex]?.vdot || 40);
+      const P = weeks[wo.weekIndex]?.paces || trainingPaces(weeks[wo.weekIndex]?.vdot || 40, spread);
       const nb = builders.easy(ctxBase, P, round05(Math.max(3, wo.km * 0.7)));
       const t = workoutTotals(nb.steps);
       Object.assign(wo, nb, { km: t.km, minutes: t.minutes, lighter: true, title: `${nb.title} (lichter)`, notes: 'Lichtere versie omdat je je niet fit voelde. Luister naar je lichaam; morgen weer een dag.' });

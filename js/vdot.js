@@ -44,23 +44,76 @@ export function predictRaceTime(vdot, meters) {
  * VDOT schatten uit een rustig duurlooptempo (s/km).
  * Onze easy-zone ligt rond 62-70% van VDOT; een comfortabel tempo zit rond 66%.
  */
-export function vdotFromEasyPace(secPerKm) {
+export function vdotFromEasyPace(secPerKm, spread = 100) {
   const v = 60000 / secPerKm;
-  return vo2AtVelocity(v) / 0.66;
+  const standard = vo2AtVelocity(v) / 0.66;
+  if (spread === 100) return standard;
+  // Het ingevulde rustige tempo blijft staan: zoek de VDOT waarbij het rustige tempo met dit bereik daarop uitkomt.
+  let lo = 5, hi = 100;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (spreadPace(paceAtFraction(mid, 0.66), thresholdSlow(mid), spread) > secPerKm) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Grenzen van het instelbare tempobereik, in procenten van het standaardgat (100 = volgens Daniels). */
+export const SPREAD = { min: 0, max: 140, step: 5, standard: 100 };
+
+export function clampSpread(x) {
+  const n = Number(x);
+  return x !== null && x !== '' && isFinite(n) ? Math.min(SPREAD.max, Math.max(SPREAD.min, n)) : SPREAD.standard;
+}
+
+const thresholdSlow = (vdot) => paceAtFraction(vdot, 0.88) + 3;
+
+/** Schaal de afstand van een langzaam tempo tot het drempeltempo. */
+function spreadPace(pace, anchor, spread) {
+  return pace > anchor ? anchor + (pace - anchor) * spread / 100 : pace;
+}
+
+/**
+ * Maak het gat tussen rustig en snel kleiner of groter. Alleen tempo's langzamer dan de drempel schuiven:
+ * drempel, interval en snelheid komen uit wat je echt gelopen hebt en blijven gelijk.
+ * De volgorde van de zones blijft altijd kloppen.
+ */
+function applySpread(P, vdot, spread) {
+  if (spread === 100) return P;
+  const anchor = thresholdSlow(vdot);
+  // een te smal bereik is op een horloge niet te lopen
+  const zone = (z, minWidth) => {
+    const fast = spreadPace(z.fast, anchor, spread), slow = spreadPace(z.slow, anchor, spread);
+    return { fast, slow: Math.max(slow, fast + Math.min(minWidth, z.slow - z.fast)) };
+  };
+  const out = { ...P, recovery: zone(P.recovery, 30), easy: zone(P.easy, 20), long: zone(P.long, 20) };
+  // bij een kleiner gat schuift marathontempo mee, anders wordt 'versnellen' langzamer dan rustig
+  if (spread < 100) {
+    for (const k of ['marathon', 'halfMarathon']) {
+      const mid = spreadPace((P[k].fast + P[k].slow) / 2, anchor, spread);
+      out[k] = { fast: mid - 3, slow: mid + 3 };
+    }
+  }
+  return out;
+}
+
+/** Gat (s/km) tussen het midden van rustig en het midden van snelheid. */
+export function paceGap(P) {
+  return (P.easy.fast + P.easy.slow - P.repetition.fast - P.repetition.slow) / 2;
 }
 
 /**
  * Trainingstempo's. Elke zone heeft een snelle en een langzame grens (s/km).
+ * spread: gat tussen rustig en snel in procenten van standaard.
  * E = duurloop, M = marathontempo, T = drempel, I = interval (VO2max), R = herhalingen (snelheid).
  */
-export function trainingPaces(vdot) {
+export function trainingPaces(vdot, spread = 100) {
   const p = (f) => paceAtFraction(vdot, f);
   const mPace = predictRaceTime(vdot, 42195) / 42.195;
   const hmPace = predictRaceTime(vdot, 21097.5) / 21.0975;
   const tenPace = predictRaceTime(vdot, 10000) / 10;
   const fivePace = predictRaceTime(vdot, 5000) / 5;
   const iPace = p(0.975);
-  return {
+  return applySpread({
     recovery: { fast: p(0.60), slow: p(0.54) },
     easy: { fast: p(0.70), slow: p(0.62) },
     long: { fast: p(0.70), slow: p(0.63) },
@@ -71,7 +124,7 @@ export function trainingPaces(vdot) {
     fiveK: { fast: fivePace - 3, slow: fivePace + 3 },
     interval: { fast: iPace - 3, slow: iPace + 3 },
     repetition: { fast: iPace - 17, slow: iPace - 11 },
-  };
+  }, vdot, spread);
 }
 
 export const ZONE_INFO = {
