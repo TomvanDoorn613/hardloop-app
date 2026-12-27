@@ -353,11 +353,21 @@ dd { margin: 0 0 .8rem; }
 @media (max-width: 760px) { .hide-sm { display: none; } }
 @media (max-width: 380px) { table { font-size: .9375rem; } td.nowrap { white-space: normal; } }
 
-/* Schuifbalk voor het gat tussen rustig en snel */
-.spread { width: 100%; padding: 0; min-height: 44px; border: 0; background: transparent; accent-color: var(--accent); }
-.spread-ends { display: flex; justify-content: space-between; margin: -.3rem 0 .8rem; }
+/* ---------- Schuifbalk voor het gat tussen rustig en snel ---------- */
+.spread { width: 100%; padding: 0; min-height: 44px; border: 0; background: transparent; accent-color: var(--text); cursor: pointer; }
 .spread:focus { outline: none; }
-.spread:focus-visible { outline: 2px solid var(--accent); border-radius: 8px; }
-.spread-stats { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: .5rem; margin-bottom: .7rem; }
-.spread-stats .stat { padding: .6rem; min-width: 0; }
-.spread-stats .value { font-size: 1.1rem; white-space: nowrap; }
+.spread:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.spread-ends { display: flex; justify-content: space-between; margin: -.3rem 0 1rem; }
+.spread-stats { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: .5rem 1rem; margin-bottom: .8rem; }
+.spread-stats .stat { min-width: 0; }
+.spread-stats .value { font-size: 1.8rem; white-space: nowrap; }
+@media (max-width: 380px) { .spread-stats { gap: .5rem .7rem; } .spread-stats .value { font-size: 1.45rem; } }
+
+/* ---------- Feedback op een run ---------- */
+.review h3 { font-size: 1.3rem; }
+.review dl { margin: 0 0 .9rem; }
+.review dl > div { display: grid; grid-template-columns: 7rem 1fr; gap: .1rem .8rem; padding: .6rem 0; border-top: 1px solid var(--border); }
+.review dt { color: var(--muted); }
+.review dd { margin: 0; }
+#runReview { margin-bottom: 1.2rem; }
+@media (max-width: 420px) { .review dl > div { grid-template-columns: 1fr; } }

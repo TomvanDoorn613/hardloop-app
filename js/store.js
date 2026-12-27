@@ -13,6 +13,7 @@ export function emptyState() {
     manualDone: {},     // workoutId -> true (handmatig afgevinkt)
     unplanned: [],      // losse runs zonder geplande training
     feedback: {},       // workoutId -> { feel: 'makkelijk'|'goed'|'zwaar', rpe: 1-10, note }
+    runDetails: {},     // activityId -> { splits, laps, drift, woId, steps } voor de feedback na een run
     extrasDone: {},     // extraId -> true
     dismissed: {},      // inzicht-id -> true (weggeklikt)
     view: { schema: 'lijst' },
